@@ -1,12 +1,9 @@
-"""Диалог при закрытии окна"""
+﻿"""Диалог при закрытии окна"""
 
 from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QPushButton, QCheckBox
 from PyQt6.QtCore import Qt
 from main_screen.theme_config import COLORS
 from core.settings_manager import SettingsManager
-from main_screen.checkbox_style import checkbox_style
-
-self.cb_remember.setStyleSheet(checkbox_style())
 
 
 class CloseDialog(QDialog):
@@ -15,8 +12,8 @@ class CloseDialog(QDialog):
         self.setWindowTitle("Что сделать при закрытии?")
         self.setFixedSize(400, 200)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
+        self.setStyleSheet(f'QDialog {{ background-color: {COLORS["bg_input"]}; border: 1px solid {COLORS["border"]}; }}')
 
-        # Загружаем сохранённый выбор
         s = SettingsManager()
         self.saved_choice = s.settings.get("close_action", "ask")
 
@@ -39,8 +36,8 @@ class CloseDialog(QDialog):
         self.btn_close.clicked.connect(lambda: self._on_choice("exit"))
         lay.addWidget(self.btn_close)
 
-        # Чекбокс "Запомнить мой выбор"
         self.cb_remember = QCheckBox("Запомнить мой выбор")
+        self.cb_remember.setChecked(self.saved_choice != "ask")
         self.cb_remember.setStyleSheet(f"""
             QCheckBox {{
                 color: {COLORS['text_primary']};
@@ -80,16 +77,12 @@ class CloseDialog(QDialog):
         """
 
     def _on_choice(self, choice: str):
-        """Сохранить выбор"""
         self._choice = choice
-
-        # Если чекбокс отмечен — сохраняем в настройки
         if self.cb_remember.isChecked():
             s = SettingsManager()
             s.settings["close_action"] = choice
             s.save()
             print(f"💾 Запомнили выбор: {choice}")
-
         self.accept()
 
     def get_choice(self) -> str:

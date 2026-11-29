@@ -26,37 +26,33 @@ def _ensure_worker():
 def _tts_worker():
     global _voices_cache
     import pyttsx3
-
-    # Читаем голоса
+    eng = None
     try:
         eng = pyttsx3.init()
-        voices = eng.getProperty('voices')
-        _voices_cache = [(v.id, v.name) for v in voices]
-        eng.stop()
-        del eng
+        _voices_cache = [(v.id, v.name) for v in eng.getProperty('voices')]
     except Exception as e:
         print(f"⚠️ Ошибка чтения голосов: {e}")
         _voices_cache = []
     _voices_ready.set()
-
-    # Крутим очередь
     while True:
         task = _tts_queue.get()
         if task is None:
             break
         text, voice_id, rate, volume = task
+        if eng is None:
+            try: eng = pyttsx3.init()
+            except Exception as e:
+                print(f"❌ TTS движок недоступен: {e}"); continue
         try:
-            eng = pyttsx3.init()
-            if voice_id:
-                eng.setProperty('voice', voice_id)
+            if voice_id: eng.setProperty('voice', voice_id)
             eng.setProperty('rate', max(50, min(300, int(rate))))
-            eng.setProperty('volume', max(0.0, min(1.0, float(volume) / 100.0)))
-            eng.say(text)
-            eng.runAndWait()
-            eng.stop()
-            del eng
+            eng.setProperty('volume', max(0.0, min(1.0, float(volume)/100.0)))
+            eng.say(text); eng.runAndWait()
         except Exception as e:
             print(f"❌ Ошибка TTS: {e}")
+            try: eng = pyttsx3.init()
+            except Exception: eng = None
+
 
 
 def get_voices(timeout=2.0):

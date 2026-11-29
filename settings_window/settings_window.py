@@ -1,4 +1,4 @@
-"""Окно настроек Chat_AG — трёхколоночная структура"""
+﻿"""Окно настроек Chat_AG — трёхколоночная структура"""
 
 from PyQt6.QtWidgets import (
     QMainWindow, QVBoxLayout, QHBoxLayout,
@@ -28,7 +28,7 @@ class SettingsWindow(QMainWindow):
             "subsections": [
                 {"name": "Twitch", "icon": "🟣"},
                 {"name": "YouTube", "icon": "🔴"},
-                {"name": "VK Play", "icon": "🔵"},
+                {"name": "VK Live", "icon": "🔵"},
                 {"name": "Goodgame", "icon": "🟠"},
                 {"name": "Kick", "icon": "🟢"},
                 {"name": "Rutube", "icon": "🔵"},
@@ -41,9 +41,6 @@ class SettingsWindow(QMainWindow):
             "name": "Звук", "icon": "🔊", "count": 32,
             "subsections": [
                 {"name": "Озвучка", "icon": "🗣️"},
-                {"name": "Донат", "icon": "💰"},
-                {"name": "Подписка", "icon": "⭐"},
-                {"name": "Сообщение", "icon": "💬"},
             ]
         },
         "theme": {
@@ -342,7 +339,7 @@ class SettingsWindow(QMainWindow):
                 from core.settings_manager import SettingsManager
 
                 platform_map = {
-                    "Twitch": "twitch", "YouTube": "youtube", "VK Play": "vk_play",
+                    "Twitch": "twitch", "YouTube": "youtube", "VK Live": "vk_play",
                     "Goodgame": "goodgame", "Kick": "kick", "Rutube": "rutube",
                     "TikTok": "tiktok", "Telegram": "telegram",
                 }
@@ -364,12 +361,14 @@ class SettingsWindow(QMainWindow):
                 if subsection == "Озвучка":
                     from parameters.sound.voice import VoiceSettings
                     self.current_section_widget = VoiceSettings()
+                    # Загружаем сохранённые настройки
+                    from core.settings_manager import SettingsManager
+                    s = SettingsManager()
+                    self.current_section_widget.load_data(s.settings.get("sound", {}).get("voice", {}))
+
                 else:
                     from parameters.sound.events import EventSettings
                     cfg = {
-                        "Донат": {"name": "Донат", "icon": "💰"},
-                        "Подписка": {"name": "Подписка", "icon": "⭐"},
-                        "Сообщение": {"name": "Сообщение", "icon": "💬"},
                     }
                     self.current_section_widget = EventSettings(
                         subsection.lower(), cfg.get(subsection, {"name": subsection, "icon": "🔔"})
@@ -440,7 +439,25 @@ class SettingsWindow(QMainWindow):
     def _apply_settings(self):
         if hasattr(self.current_section_widget, 'save_data'):
             try:
-                self.current_section_widget.save_data()
+                data = self.current_section_widget.save_data()
+                from core.settings_manager import SettingsManager
+                s = SettingsManager()
+
+                # Определяем тип виджета и сохраняем в нужную секцию
+                widget_name = type(self.current_section_widget).__name__
+
+                if widget_name == 'VoiceSettings':
+                    s.settings.setdefault('sound', {})['voice'] = data
+                elif widget_name == 'TwitchSettings':
+                    s.settings.setdefault('connections', {})['twitch'] = data
+                elif widget_name == 'YouTubeSettings':
+                    s.settings.setdefault('connections', {})['youtube'] = data
+                elif widget_name == 'VKPlaySettings':
+                    s.settings.setdefault('connections', {})['vk_play'] = data
+                # Добавь другие платформы по аналогии
+
+                s.save()
+                print(f"✅ Настройки применены: {widget_name}")
                 self.settings_applied.emit()
             except Exception as e:
                 print(f"⚠️ Ошибка применения: {e}")

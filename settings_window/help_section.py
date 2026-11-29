@@ -13,10 +13,35 @@ THEME_HELP = """
 
 CONNECTIONS_HELP = """
 <h3 style="color: #00BFFF;">Соединения</h3>
-<p><b>Twitch:</b> Введите ник канала и OAuth-токен → Подключить</p>
-<p><b>YouTube:</b> Вставьте ссылку на трансляцию → Подключить</p>
-<p><b>VK Play:</b> Введите ID канала → Подключить</p>
-<p><b>Goodgame, Kick, Rutube, TikTok, Telegram:</b> Аналогично через OAuth-токены</p>
+
+<h4 style="color: #9146FF;">🟣 Twitch</h4>
+<p>1. Откройте <b>twitchapps.com/tmi</b> → нажмите «Connect with Twitch»</p>
+<p>2. Разрешите доступ → скопируйте строку <b>oauth:xxxxx</b> (Ctrl+C)</p>
+<p>3. В программе: поле «Токен (OAuth)» → вставьте (Ctrl+V)</p>
+<p>4. Поле «URL канала» → вставьте ссылку <b>twitch.tv/ваш_ник</b></p>
+<p>5. Нажмите «Подключить» → сообщения появятся в чате</p>
+
+<h4 style="color: #FF0000;">🔴 YouTube</h4>
+<p>1. Откройте свой канал → «О канале» → скопируйте ссылку <b>youtube.com/@ник</b></p>
+<p>2. Начните или откройте трансляцию на YouTube</p>
+<p>3. Скопируйте ссылку из браузера (формат <b>youtube.com/live/xxxxx</b>)</p>
+<p>4. В программе: поле «@ник или ссылка на канал» → вставьте ссылку на канал</p>
+<p>5. Поле «Ссылка на текущую трансляцию» → вставьте ссылку из п.3</p>
+<p>6. Нажмите «Подключить» → чат озвучивается</p>
+
+<h4 style="color: #0077FF;">🔵 VK Live</h4>
+<p>1. Откройте <b>vk.live</b> → свой канал → скопируйте ссылку <b>vk.live/ник</b></p>
+<p>2. В программе: поле «Ссылка на канал» → вставьте</p>
+<p>3. Логин/пароль — только для приватных чатов (можно оставить пусто)</p>
+<p>4. Нажмите «Подключить»</p>
+
+<h4 style="color: #FFD700;">🟡 DonationAlerts</h4>
+<p>1. Откройте <b>donationalerts.com</b> → Настройки → Интеграции</p>
+<p>2. Найдите раздел «WebSocket» → скопируйте токен</p>
+<p>3. В программе: поле «WebSocket Token» → вставьте → «Подключить»</p>
+
+<h4 style="color: #888;">⏳ В разработке</h4>
+<p><b>Goodgame, Kick, Rutube, TikTok, Telegram</b> — поддержка чата добавляется в следующих версиях. Формы готовы, но worker'ы пишутся.</p>
 """
 
 
@@ -44,4 +69,8 @@ class HelpSection(QWidget):
             }
         """)
         text.setHtml(help_text)
-        lay.addWidget(text, stretch=1)
+        text.setMinimumHeight(800)
+        text.setMinimumHeight(800)
+        lay.addWidget(text)
+
+

@@ -1,8 +1,110 @@
-"""Точка входа Chat_AG"""
+﻿"""Точка входа Chat_AG"""
 
 import sys
 import os
 import traceback
+
+from activation import ActivationManager
+
+from PyQt6.QtWidgets import QMessageBox, QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QHBoxLayout, QGroupBox
+
+def check_activation_and_show_ui(app):
+    """Проверяет активацию. Если нужно — показывает диалог."""
+    am = ActivationManager()
+    status = am.check()
+
+    if status['status'] in ('admin', 'activated'):
+        print(f"✅ Активация: {status['type']}")
+        return am
+
+    if status['status'] == 'trial':
+        print(f"⚠️ Пробный период: осталось {status['days_left']} дн.")
+        return am
+
+    if status['status'] in ('expired', 'hwid_mismatch', 'invalid_key'):
+        dlg = ActivationDialog(am, status, app)
+        result = dlg.exec()
+        if result != QDialog.DialogCode.Accepted:
+            sys.exit(0)
+        return am
+
+    return am
+
+
+class ActivationDialog(QDialog):
+    def __init__(self, am, status, app):
+        super().__init__()
+        self.am = am
+        self.setWindowTitle("Активация Chat_AG")
+        self.setMinimumWidth(520)
+        lay = QVBoxLayout(self)
+
+        # --- статус ---
+        st = QLabel(self._status_text(status))
+        st.setStyleSheet("font-size:14px; font-weight:bold; color:#00BFFF;")
+        lay.addWidget(st)
+        lay.addWidget(QLabel(f"Ваш HWID: <b>{am.get_hwid()}</b>"))
+
+        # --- блок 1: платная ---
+        g1 = QGroupBox("💳 Платная лицензия (привязка к ПК)")
+        l1 = QVBoxLayout(g1)
+        self.key_std = QLineEdit(); self.key_std.setPlaceholderText("LIC-STD-XXXX-XXXXXXXX")
+        l1.addWidget(self.key_std)
+        b1 = QPushButton("Активировать платную"); b1.clicked.connect(self._try_std)
+        l1.addWidget(b1)
+        lay.addWidget(g1)
+
+        # --- блок 2: админ/бесплатка ---
+        g2 = QGroupBox("🔑 Админ / бесплатная лицензия (по нику)")
+        l2 = QVBoxLayout(g2)
+        row = QHBoxLayout()
+        self.nick_in = QLineEdit(); self.nick_in.setPlaceholderText("Ник (например AuronGaming)")
+        row.addWidget(self.nick_in)
+        self.key_nick = QLineEdit(); self.key_nick.setPlaceholderText("LIC-НИК-XXXX-XXXXXXXX")
+        row.addWidget(self.key_nick)
+        l2.addLayout(row)
+        b2 = QPushButton("Активировать по нику"); b2.clicked.connect(self._try_nick)
+        l2.addWidget(b2)
+        lay.addWidget(g2)
+
+        self.err = QLabel(""); self.err.setStyleSheet("color:#ff6b6b;")
+        lay.addWidget(self.err)
+
+        br = QHBoxLayout()
+        bb = QPushButton("💳 Купить"); bb.setStyleSheet("background:#00BFFF;color:white;padding:8px;border:none;border-radius:4px;")
+        bb.clicked.connect(lambda: __import__('webbrowser').open("https://t.me/ТВОЙ_БОТ"))
+        br.addWidget(bb)
+        bc = QPushButton("Выйти"); bc.clicked.connect(self.reject); br.addWidget(bc)
+        lay.addLayout(br)
+
+    def _status_text(self, s):
+        if s['status'] == 'activated':
+            d = s.get('date','')[:10]
+            return f"✅ Активировано ({s['type']}) · дата: {d}"
+        if s['status'] == 'trial':
+            return f"⚠️ Пробный период · осталось {s['days_left']} дн."
+        return "⏰ Пробный период истёк — введите ключ"
+
+    def _try_std(self):
+        r = self.am.activate_std(self.key_std.text())
+        if r['ok']:
+            QMessageBox.information(self, "Успех", f"✅ Активировано: {r['type']}")
+            self.accept()
+        else:
+            self.err.setText("❌ " + r['error'])
+
+    def _try_nick(self):
+        r = self.am.activate_nick(self.nick_in.text(), self.key_nick.text())
+        if r['ok']:
+            QMessageBox.information(self, "Успех", f"✅ Активировано: {r['type']}")
+            self.accept()
+        else:
+            self.err.setText("❌ " + r['error'])
+
+    def _open_buy(self):
+        import webbrowser
+        webbrowser.open("https://t.me/ТВОЙ_БОТ")
+
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -11,7 +113,6 @@ try:
 
     def main():
         app = QApplication(sys.argv)
-        # Гарантируем создание PNG галочки до загрузки UI
         from main_screen.checkbox_style import _ensure_check_png
         _ensure_check_png()
         from main_screen.checkbox_style import checkbox_style
@@ -32,8 +133,11 @@ try:
         else:
             print(f"⚠️ Иконка не найдена: {icon_path}")
 
+        # === ПРОВЕРКА АКТИВАЦИИ ===
+        check_activation_and_show_ui(app)
+        # ============================
+
         window = MainWindow()
-        # Автозапуск сервера оверлея
         try:
             from core.settings_manager import SettingsManager
             _obs_cfg = SettingsManager().settings.get("obs_overlay", {})
@@ -47,7 +151,6 @@ try:
         import atexit
 
         def cleanup():
-            """Очистка при закрытии"""
             try:
                 from parameters.sound.audio import _tts_thread, _tts_queue
                 if _tts_thread and _tts_thread.is_alive():

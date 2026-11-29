@@ -124,14 +124,7 @@ class TrayIcon(QSystemTrayIcon):
         """Полный и принудительный выход из приложения"""
         print("🚪 Принудительный выход из приложения...")
 
-        try:
-            from core.settings_manager import SettingsManager
-            s = SettingsManager()
-            if "close_action" in s.settings:
-                del s.settings["close_action"]
-                s.save()
-        except Exception:
-            pass
+        # Не сбрасываем close_action — пусть запоминается
 
         QApplication.quit()
 

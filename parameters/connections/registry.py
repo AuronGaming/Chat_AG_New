@@ -1,16 +1,16 @@
-"""Реестр платформ с категориями"""
+﻿"""Реестр платформ с категориями"""
 
 
 PLATFORM_CATEGORIES = {
     'СТРИМИНГОВЫЕ САЙТЫ': {
-        'twitch': {'name': 'Twitch', 'color': '#9146FF', 'icon': 'T',
+        'twitch': {'name': 'Twitch', 'hint': 'Вставьте ссылку на канал и OAuth токен. Токен получить: twitchapps.com/tmi', 'color': '#9146FF', 'icon': 'T',
                    'connect_url': 'https://www.twitch.tv/', 'token_url': 'https://twitchapps.com/tmi/'},
-        'goodgame': {'name': 'Goodgame', 'color': '#FF6600', 'icon': 'G',
+        'goodgame': {'name': 'Goodgame', 'hint': 'Достаточно ссылки на канал goodgame.ru/НИК. Авторизация не обязательна — чат читается публично.', 'color': '#FF6600', 'icon': 'G',
                      'connect_url': 'https://goodgame.ru/', 'token_url': 'https://goodgame.ru/settings'},
-        'vk_play': {'name': 'VK Video Live', 'color': '#0077FF', 'icon': 'VK',
+        'vk_play': {'name': 'VK Live', 'hint': 'Ссылка на канал vk.live/НИК обязательна. Логин/пароль — опционально (для приватных чатов).', 'color': '#0077FF', 'icon': 'VK',
                     'connect_url': 'https://vkplay.live/', 'token_url': 'https://id.vk.com/'},
-        'youtube': {'name': 'YouTube', 'color': '#FF0000', 'icon': 'Y',
-                    'connect_url': 'https://studio.youtube.com/', 'token_url': 'https://console.cloud.google.com/apis/credentials'},
+        'youtube': {'name': 'YouTube', 'hint': 'Вставьте @ник или ссылку на канал. Для записи — ссылку на прошлую трансляцию. API Key не нужен.', 'color': '#FF0000', 'icon': 'Y',
+                    'connect_url': 'https://www.youtube.com/', 'token_url': 'https://console.cloud.google.com/apis/credentials'},
         'vk_video': {'name': 'VK Video', 'color': '#0077FF', 'icon': 'VK',
                      'connect_url': 'https://vk.com/video', 'token_url': 'https://id.vk.com/'},
         'facebook': {'name': 'Facebook', 'color': '#1877F2', 'icon': 'f',
@@ -29,19 +29,19 @@ PLATFORM_CATEGORIES = {
                  'connect_url': 'https://aces.tv/', 'token_url': 'https://aces.tv/settings'},
         'steam': {'name': 'Steam', 'color': '#1B2838', 'icon': 'S',
                   'connect_url': 'https://steamcommunity.com/broadcast/', 'token_url': 'https://steamcommunity.com/dev/apikey'},
-        'telegram': {'name': 'Telegram', 'color': '#0088CC', 'icon': 'T',
+        'telegram': {'name': 'Telegram', 'hint': 'Токен бота от @BotFather + ID канала. Бот должен быть админом канала.', 'color': '#0088CC', 'icon': 'T',
                      'connect_url': 'https://telegram.org/', 'token_url': 'https://core.telegram.org/bots'},
-        'rutube': {'name': 'Rutube', 'color': '#0055FF', 'icon': 'R',
+        'rutube': {'name': 'Rutube', 'hint': 'Ссылка на канал rutube.ru/channel/ID. Чат читается публично.', 'color': '#0055FF', 'icon': 'R',
                    'connect_url': 'https://rutube.ru/', 'token_url': 'https://rutube.ru/settings/'},
-        'kick': {'name': 'Kick', 'color': '#53FC18', 'icon': 'K',
+        'kick': {'name': 'Kick', 'hint': 'Ссылка на канал kick.com/НИК. Чат публичный, токен не нужен.', 'color': '#53FC18', 'icon': 'K',
                  'connect_url': 'https://kick.com/', 'token_url': 'https://kick.com/settings'},
-        'tiktok': {'name': 'TikTok', 'color': '#000000', 'icon': 'T',
+        'tiktok': {'name': 'TikTok', 'hint': 'Ссылка на стрим tiktok.com/@НИК. Требуется активная трансляция.', 'color': '#000000', 'icon': 'T',
                    'connect_url': 'https://www.tiktok.com/live', 'token_url': 'https://developers.tiktok.com/'},
     },
     'ПЛАТЕЖНЫЕ АГРЕГАТОРЫ': {
         'streamlabs': {'name': 'StreamLabs', 'color': '#00FF00', 'icon': 'SL',
                        'connect_url': 'https://streamlabs.com/', 'token_url': 'https://streamlabs.com/dashboard#/settings/api-keys'},
-        'donation_alerts': {'name': 'DonationAlerts', 'color': '#FFD700', 'icon': 'DA',
+        'donation_alerts': {'name': 'DonationAlerts', 'hint': 'WebSocket токен из donationalerts.com/.../settings/integrations.', 'color': '#FFD700', 'icon': 'DA',
                             'connect_url': 'https://www.donationalerts.com/', 'token_url': 'https://www.donationalerts.com/settings/integrations'},
         'memealerts': {'name': 'MemeAlerts', 'color': '#FF69B4', 'icon': 'MA',
                        'connect_url': 'https://memealerts.ru/', 'token_url': 'https://memealerts.ru/settings'},

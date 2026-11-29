@@ -273,9 +273,10 @@ class VoiceSettings(QWidget):
         """
 
     def _on_test(self):
-        text = self.input_template.text() or "Тест озвучки Chat AG"
-        text = text.replace("$username", "Тест").replace("$message", "Привет").replace("$text", "Привет")
+        template = self.input_template.text() or "$username: $text"
+        text = template.replace("$username", "Тест").replace("$message", "Привет мир").replace("$text", "Привет мир")
         speak(text, self.combo_voice.currentData(), rate=self.spin_speed.value(), volume=self.spin_volume.value())
+        print(f"🔊 Тест озвучки: {text}")
 
     def load_data(self, config: dict):
         self._updating = True
@@ -295,10 +296,12 @@ class VoiceSettings(QWidget):
         self._updating = False
 
     def save_data(self) -> dict:
-        return {
+        data = {
             'enabled': self.cb_enabled.isChecked(),
             'voice': self.combo_voice.currentData(),
             'speed': self.spin_speed.value(),
             'volume': self.spin_volume.value(),
             'template': self.input_template.text(),
         }
+        print(f"💾 VoiceSettings.save_data: {data}")
+        return data

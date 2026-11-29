@@ -1,5 +1,10 @@
 @echo off
-echo === Сборка Chat_AG ===
+echo === Сборка Chat_AG с защитой ===
+
+# Сначала обфускация
+call obfuscate.bat
+
+# Потом сборка из обфусцированного кода
 python -m PyInstaller --clean --onefile --windowed --name "Chat_AG" ^
   --collect-all PyQt6 ^
   --hidden-import "parameters.theme.themes" ^
@@ -51,8 +56,10 @@ python -m PyInstaller --clean --onefile --windowed --name "Chat_AG" ^
   --hidden-import "main_screen.main_window_settings" ^
   --hidden-import "main_screen.platform_icons" ^
   --hidden-import "main_screen.platform_panel" ^
+  --hidden-import "activation" ^
   --add-data "themes;themes" ^
   --add-data "assets;assets" ^
-  Chat_AG.py
+  dist_obfuscated\Chat_AG.py
+
 echo === Готово! exe в папке dist/ ===
 pause

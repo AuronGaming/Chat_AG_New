@@ -25,31 +25,54 @@ class PlatformSettingsPanel(QWidget):
     def _get_fields(self):
         if self.platform_id == 'youtube':
             return [
-                ("API Key:", "api_key", "Введите API ключ...", True),
-                ("Channel ID:", "channel_id", "UCxxxxxxxxxxxxxxxxxxxxxx", False),
+                ("@ник или ссылка на канал:", "channel_id", "https://www.youtube.com/@Auron_Gaming", False),
+                ("Ссылка на текущую трансляцию:", "live_url", "https://www.youtube.com/live/VIDEO_ID", False),
+                ("Ссылка на прошлую трансляцию:", "past_url", "https://www.youtube.com/watch?v=VIDEO_ID", False),
             ]
+
         elif self.platform_id == 'vk_play':
             return [
-                ("Логин:", "login", "Введите логин VK...", False),
-                ("Пароль:", "password", "Введите пароль...", True),
-                ("Channel ID:", "channel_id", "ID канала...", False),
+                ("Ссылка на канал (обязательно):", "channel", "https://vk.live/aurongaming", False),
+                ("Логин (опционально):", "login", "Только для приватных чатов", False),
+                ("Пароль (опционально):", "password", "Оставьте пустым для публичного чата", True),
             ]
+
         elif self.platform_id == 'donation_alerts':
             return [
                 ("WebSocket Token:", "token", "Введите WebSocket токен...", True),
             ]
         elif self.platform_id == 'twitch':
             return [
-                ("Никнейм:", "nickname", "Введите никнейм...", False),
-                ("URL канала:", "channel", "https://www.twitch.tv/...", False),
-                ("Токен (OAuth):", "token", "Введите токен...", True),
+                ("URL канала:", "channel", "https://www.twitch.tv/auron_gaming", False),
+                ("Токен (OAuth):", "token", "oauth:xxxxxxxx", True),
+            ]
+        elif self.platform_id == 'goodgame':
+            return [
+                ("Ссылка на канал:", "channel", "https://goodgame.ru/TheLordAuron", False),
+            ]
+        elif self.platform_id == 'kick':
+            return [
+                ("Ссылка на канал:", "channel", "https://kick.com/aurongaming", False),
+            ]
+        elif self.platform_id == 'rutube':
+            return [
+                ("Ссылка на канал:", "channel", "https://rutube.ru/channel/31674676/", False),
+            ]
+        elif self.platform_id == 'tiktok':
+            return [
+                ("Ссылка на стрим:", "channel", "https://www.tiktok.com/@auron_gaming/live", False),
+            ]
+        elif self.platform_id == 'telegram':
+            return [
+                ("Токен бота:", "token", "123456:ABC-DEF...", True),
+                ("ID канала:", "channel", "-1001234567890", False),
             ]
         else:
             return [
-                ("Никнейм:", "nickname", "Введите никнейм...", False),
                 ("URL канала:", "channel", "https://...", False),
-                ("Токен:", "token", "Введите токен...", True),
+                ("Токен:", "token", "Токен доступа", True),
             ]
+
 
     def _build_ui(self):
         lay = QVBoxLayout(self)
@@ -85,7 +108,7 @@ class PlatformSettingsPanel(QWidget):
         self.btn_logout = QPushButton("🗑 Разлогиниться")
         self.btn_logout.setFixedHeight(30)
         self.btn_logout.setStyleSheet(self._red_button_style())
-        self.btn_logout.clicked.connect(lambda: self.disconnect_requested.emit(self.platform_id))
+        self.btn_logout.clicked.connect(self._on_logout)
         header_row.addWidget(self.btn_logout)
         lay.addLayout(header_row)
 
@@ -129,9 +152,12 @@ class PlatformSettingsPanel(QWidget):
 
             lay.addLayout(row)
 
-        hint_text = f"💡 Нажмите 'Подключить' чтобы открыть {self.info['name']}."
-        if self.info.get('token_url'):
-            hint_text += f" Или 'Получить токен' для авторизации."
+        if self.info.get('hint'):
+            hint_text = f"💡 {self.info['hint']}"
+        else:
+            hint_text = f"💡 Нажмите 'Подключить' чтобы открыть {self.info['name']}."
+            if self.info.get('token_url'):
+                hint_text += " Или 'Получить токен' для авторизации."
         hint = QLabel(hint_text)
         hint.setWordWrap(True)
         hint.setStyleSheet(f"color: {COLORS['text_secondary']}; font-size: 10px; font-style: italic; padding-top: 5px;")
@@ -205,6 +231,13 @@ class PlatformSettingsPanel(QWidget):
             }}
             QLineEdit:focus {{ border-color: {COLORS['accent']}; }}
         """
+
+    def _on_logout(self):
+        for widget in self.field_widgets.values():
+            widget.clear()
+        self.cb_enabled.setChecked(False)
+        self.save_data()
+        self.disconnect_requested.emit(self.platform_id)
 
     def _on_connect(self):
         self.save_data()

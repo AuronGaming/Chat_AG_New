@@ -50,7 +50,7 @@ class TTSManager:
 
     def set_volume(self, volume: float):
         """Установить громкость (0.0 - 1.0)"""
-        self.volume = int(volume * 100)
+        self.volume = volume * 100  # храним как 0-100
         self._worker.set_volume(volume)
 
     def set_rate(self, rate: int):

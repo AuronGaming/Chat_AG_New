@@ -1,4 +1,4 @@
-"""Главное окно Chat_AG — финальная версия"""
+﻿"""Главное окно Chat_AG — финальная версия"""
 
 from PyQt6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QStatusBar, QPushButton, QMessageBox
 from PyQt6.QtCore import Qt, QThread, QSize
@@ -156,17 +156,43 @@ class MainWindow(QMainWindow):
             from tts.manager import TTSManager
             from core.settings_manager import SettingsManager
             tts = TTSManager()
+            self._tts_manager = tts
             s = SettingsManager()
-            tts_settings = s.settings.get("tts", {})
+            tts_settings = s.settings.get("sound", {}).get("voice", {})
+
             tts.enabled = tts_settings.get('enabled', False)
-            tts.mute_chat = tts_settings.get('mute_chat', False)
-            tts.mute_donate = tts_settings.get('mute_donate', False)
-            voice_id = tts_settings.get('voice_id', '')
+
+            # Голос
+            voice_id = tts_settings.get('voice', '')
+            print(f"🔊 TTS: voice_id={voice_id}")
             if voice_id:
-                tts.set_voice(voice_id)
-            tts.set_volume(tts_settings.get('volume', 100) / 100.0)
-            tts.set_rate(tts_settings.get('speed', 200))
-            tts.set_template(tts_settings.get('template', '$text'))
+                # Пробуем разные методы установки голоса
+                if hasattr(tts, 'set_voice'):
+                    tts.set_voice(voice_id)
+                elif hasattr(tts, 'voice_id'):
+                    tts.voice_id = voice_id
+
+            # Скорость
+            speed = tts_settings.get('speed', 200)
+            if hasattr(tts, 'set_rate'):
+                tts.set_rate(speed)
+            elif hasattr(tts, 'rate'):
+                tts.rate = speed
+
+            # Громкость
+            volume = tts_settings.get('volume', 100)
+            if hasattr(tts, 'set_volume'):
+                tts.set_volume(volume / 100.0)
+            elif hasattr(tts, 'volume'):
+                tts.volume = volume
+
+            # Шаблон
+            template = tts_settings.get('template', '$username: $text')
+            if hasattr(tts, 'set_template'):
+                tts.set_template(template)
+            elif hasattr(tts, 'template'):
+                tts.template = template
+
             self._tts_ready = True
 
             # Синхронизируем кнопку в заголовке
@@ -174,14 +200,12 @@ class MainWindow(QMainWindow):
                 self.title_bar.sound_enabled = tts.enabled
                 if tts.enabled:
                     self.title_bar.btn_sound.setText("🔊")
-                    self.title_bar.btn_sound.setStyleSheet(self.title_bar._btn_style())
                 else:
                     self.title_bar.btn_sound.setText("🔇")
-                    self.title_bar.btn_sound.setStyleSheet(self.title_bar._btn_style_muted())
 
-            print(f"🔊 TTS: enabled={tts.enabled}")
+            print(f"🔊 TTS: enabled={tts.enabled}, voice={voice_id}, speed={speed}, volume={volume}")
         except Exception as e:
-            print(f"❌ TTS ошибка: {e}")
+            print(f"❌ TTS ошибка инициализации: {e}")
 
     def _load_and_start_platforms(self):
         from core.settings_manager import SettingsManager
@@ -235,7 +259,7 @@ class MainWindow(QMainWindow):
     def _on_chat_message(self, platform: str, username: str, message: str, color: str, emotes: dict, gifs: list):
         self.chat_log.add_chat_message(platform, username, message, color, emotes=emotes, gifs=gifs)
         platform_code = platform.upper()[:2]
-        if platform == "vk_play":
+        if platform == "VK Live":
             platform_code = 'VK'
         elif platform == "donation_alerts":
             platform_code = 'DA'
@@ -244,28 +268,40 @@ class MainWindow(QMainWindow):
         # Ленивая инициализация TTS при первом сообщении
         self._init_tts()
 
+        # Озвучка сообщения
+        if self._tts_ready and hasattr(self, '_tts_manager') and self._tts_manager.enabled:
+            try:
+                from core.settings_manager import SettingsManager
+                s = SettingsManager()
+                tts_settings = s.settings.get("sound", {}).get("voice", {})
+                template = tts_settings.get('template', '$username: $text')
+                text = template.replace('$username', username).replace('$message', message).replace('$text', message)
+                self._tts_manager.speak(text)
+                print(f"🔊 Озвучка: {text[:50]}...")
+            except Exception as e:
+                print(f"⚠️ TTS озвучка ошибка: {e}")
+
     def _on_system_message(self, platform: str, message: str, level: str):
         self.chat_log.add_system_message(platform, message, level)
 
     def _on_platform_connected(self, platform: str, channel: str):
         self.chat_log.add_system_message(platform, f"Подключено к {channel}", "SUCCESS")
-        self._update_platform_status(platform, True)
-        self.status_bar.showMessage(f"Подключено: {platform}")
+        if hasattr(self, 'platform_panel'):
+            self.platform_panel.set_platform_active(platform, True)
+        if hasattr(self, 'status_bar'):
+            self.status_bar.showMessage(f"Подключено: {platform}")
 
     def _on_platform_disconnected(self, platform: str, channel: str):
         self.chat_log.add_system_message(platform, f"Отключено от {channel}", "WARNING")
-        self._update_platform_status(platform, False)
+        if hasattr(self, 'platform_panel'):
+            self.platform_panel.set_platform_active(platform, False)
 
     def _on_platform_error(self, platform: str, error: str):
         self.chat_log.add_system_message(platform, error, "ERROR")
 
-    def _update_platform_status(self, platform: str, active: bool):
-        platform_code = platform.upper()[:2]
-        if platform == "vk_play":
-            platform_code = 'VK'
-        elif platform == "donation_alerts":
-            platform_code = 'DA'
-        self.platform_panel.set_platform_active(platform_code, active)
+    def _update_platform_status(self, platform: str, connected: bool):
+        if hasattr(self, 'platform_panel'):
+            self.platform_panel.set_platform_active(platform, connected)
 
     def open_settings(self):
         if not self.settings_window:
@@ -329,7 +365,6 @@ class MainWindow(QMainWindow):
             self._connect_donation_alerts(da_config["token"])
 
 
-
     def closeEvent(self, event):
         from core.settings_manager import SettingsManager
         from main_screen.close_dialog import CloseDialog
@@ -369,3 +404,4 @@ class MainWindow(QMainWindow):
             print(f"🔊 Озвучка {'включена' if enabled else 'выключена'}")
         except Exception as e:
             print(f"⚠️ Ошибка переключения звука: {e}")
+

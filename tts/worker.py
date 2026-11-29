@@ -1,13 +1,10 @@
-"""TTS worker для озвучки текста"""
+﻿"""TTS worker — реальная озвучка через audio.speak()"""
 
 import queue
-import time
 from PyQt6.QtCore import QThread, pyqtSignal
 
 
 class TTSWorker(QThread):
-    """Worker для озвучки текста в отдельном потоке"""
-
     speak_started = pyqtSignal(str)
     speak_finished = pyqtSignal()
     error_occurred = pyqtSignal(str)
@@ -19,7 +16,6 @@ class TTSWorker(QThread):
         self._voice_id = ""
         self._volume = 1.0
         self._rate = 200
-        self._template = "$text"
         self._muted = False
 
     def set_voice(self, voice_id: str):
@@ -32,20 +28,21 @@ class TTSWorker(QThread):
         self._rate = rate
 
     def set_template(self, template: str):
-        self._template = template
+        pass
 
     def set_muted(self, muted: bool):
         self._muted = muted
 
     def add_to_queue(self, text: str):
-        if not self._muted and text.strip():
+        if not self._muted and text and text.strip():
             self._queue.put(text)
 
     def run(self):
         while self._running:
             try:
                 text = self._queue.get(timeout=1)
-                self._speak(text)
+                if text and text.strip():
+                    self._speak(text)
                 self._queue.task_done()
             except queue.Empty:
                 continue
@@ -54,12 +51,13 @@ class TTSWorker(QThread):
 
     def _speak(self, text: str):
         try:
-            formatted_text = self._template.replace("$text", text)
-            self.speak_started.emit(formatted_text)
-            print(f"🔊 Озвучка: {formatted_text}")
-            time.sleep(len(formatted_text) * 0.05)
+            self.speak_started.emit(text)
+            print(f"🔊 Озвучка: {text[:60]}")
+            from parameters.sound.audio import speak as audio_speak
+            audio_speak(text, self._voice_id, self._rate, int(self._volume * 100))
             self.speak_finished.emit()
         except Exception as e:
+            print(f"❌ TTS ошибка: {e}")
             self.error_occurred.emit(str(e))
 
     def stop(self):
